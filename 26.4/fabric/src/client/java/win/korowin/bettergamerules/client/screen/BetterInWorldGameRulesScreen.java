@@ -1,6 +1,7 @@
 package win.korowin.bettergamerules.client.screen;
 
 import win.korowin.bettergamerules.client.mixin.InWorldGameRulesScreenAccessor;
+import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,7 @@ import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.InWorldGameRulesScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
@@ -63,10 +65,38 @@ public class BetterInWorldGameRulesScreen extends InWorldGameRulesScreen impleme
 		this.closeAndApplyChanges();
 	}
 
+	private static final Constructor<ServerboundSetGameRulePacket.Entry> HOLDER_ENTRY_CTOR = findEntryConstructor(Holder.class);
+	private static final Constructor<ServerboundSetGameRulePacket.Entry> KEY_ENTRY_CTOR = findEntryConstructor(ResourceKey.class);
+
+	private static Constructor<ServerboundSetGameRulePacket.Entry> findEntryConstructor(Class<?> keyType) {
+		try {
+			return ServerboundSetGameRulePacket.Entry.class.getConstructor(keyType, String.class);
+		} catch (NoSuchMethodException e) {
+			return null;
+		}
+	}
+
+	private static ServerboundSetGameRulePacket.Entry createEntry(ResourceKey<GameRule<?>> key, GameRule<?> rule, String value) throws ReflectiveOperationException {
+		// Minecraft 26.4.1 replaced the ResourceKey component of the entry with a Holder.
+		if (HOLDER_ENTRY_CTOR != null) {
+			return HOLDER_ENTRY_CTOR.newInstance(BuiltInRegistries.GAME_RULE.wrapAsHolder(rule), value);
+		}
+		if (KEY_ENTRY_CTOR != null) {
+			return KEY_ENTRY_CTOR.newInstance(key, value);
+		}
+		throw new NoSuchMethodException("ServerboundSetGameRulePacket.Entry(ResourceKey|Holder, String)");
+	}
+
 	private <T> void collectChanged(GameRule<T> rule, List<ServerboundSetGameRulePacket.Entry> entries) {
 		if (!this.gameRules.get(rule).equals(this.initialValues.get(rule))) {
 			T current = this.gameRules.get(rule);
-			BuiltInRegistries.GAME_RULE.getResourceKey(rule).ifPresent(key -> entries.add(new ServerboundSetGameRulePacket.Entry(key, rule.serialize(current))));
+			BuiltInRegistries.GAME_RULE.getResourceKey(rule).ifPresent(key -> {
+				try {
+					entries.add(createEntry(key, rule, rule.serialize(current)));
+				} catch (ReflectiveOperationException e) {
+					throw new IllegalStateException("Failed to create game rule packet entry for " + key.identifier(), e);
+				}
+			});
 		}
 	}
 
