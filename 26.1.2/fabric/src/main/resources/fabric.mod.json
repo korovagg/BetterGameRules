@@ -15,7 +15,7 @@
 	"environment": "client",
 	"entrypoints": {
 		"client": [
-			"com.bettergamerules.client.BetterGameRulesClient"
+			"win.korowin.bettergamerules.client.BetterGameRulesClient"
 		]
 	},
 	"mixins": [

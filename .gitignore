@@ -1,6 +1,7 @@
 # ============================================================
 # Universal .gitignore for Minecraft mod projects
-# (Fabric Loom, NeoGradle, Architectury/MultiLoader, any layout)
+# (Fabric Loom, NeoGradle, ModDevGradle, Architectury/MultiLoader,
+# any layout: flat subprojects or <mc-version>/<loader>)
 # Recursive "**/" patterns cover every current and future
 # mod subproject at any nesting depth.
 # NOTE: gradle.properties files are intentionally TRACKED
@@ -19,6 +20,14 @@ gradle-app.setting
 **/.run/
 **/logs/
 *.log
+**/loom-cache/
+**/.architectury-transformer/
+**/userdev/
+**/src/generated/**/.cache/
+
+# ---------- Local Maven repository (NeoForge MDK / ModDevGradle) ----------
+**/repo/
+!**/src/**/repo/
 
 # ---------- Compiled Java output (outside Gradle build dirs) ----------
 **/bin/
@@ -30,6 +39,9 @@ gradle-app.setting
 *.jfr
 hs_err_*.log
 replay_*.log
+
+# ---------- Kotlin ----------
+.kotlin/
 
 # ---------- IDE: IntelliJ IDEA ----------
 .idea/
@@ -57,5 +69,8 @@ bin/
 Thumbs.db
 Desktop.ini
 
-# ---------- Agent / tooling state ----------
-.kilo/
+# ---------- Keep source folders that share names with build outputs ----------
+!**/src/**/bin/
+!**/src/**/out/
+!**/src/**/run/
+!**/src/**/build/

@@ -1,6 +1,6 @@
 {
 	"required": true,
-	"package": "com.bettergamerules.client.mixin",
+	"package": "win.korowin.bettergamerules.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"MinecraftMixin",

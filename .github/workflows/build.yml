@@ -1,0 +1,66 @@
+name: Build
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: "1.21.1-fabric"
+            dir: "1.21.1/fabric"
+            java: "21"
+          - name: "1.21.1-neoforge"
+            dir: "1.21.1/neoforge"
+            java: "21"
+          - name: "1.21.11-fabric"
+            dir: "1.21.11/fabric"
+            java: "21"
+          - name: "1.21.11-neoforge"
+            dir: "1.21.11/neoforge"
+            java: "21"
+          - name: "26.1.2-fabric"
+            dir: "26.1.2/fabric"
+            java: "25"
+          - name: "26.1.2-neoforge"
+            dir: "26.1.2/neoforge"
+            java: "25"
+          - name: "26.2-fabric"
+            dir: "26.2/fabric"
+            java: "25"
+          - name: "26.2-neoforge"
+            dir: "26.2/neoforge"
+            java: "25"
+          - name: "26.3-fabric"
+            dir: "26.3/fabric"
+            java: "25"
+          - name: "26.3-neoforge"
+            dir: "26.3/neoforge"
+            java: "25"
+          - name: "26.4-fabric"
+            dir: "26.4/fabric"
+            java: "25"
+          - name: "26.4-neoforge"
+            dir: "26.4/neoforge"
+            java: "25"
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+      - name: Setup JDK ${{ matrix.java }}
+        uses: actions/setup-java@v5
+        with:
+          java-version: ${{ matrix.java }}
+          distribution: microsoft
+      - name: Make gradle wrapper executable
+        run: chmod +x "${{ matrix.dir }}/gradlew"
+      - name: Build
+        working-directory: ${{ matrix.dir }}
+        run: ./gradlew build --no-daemon
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.dir }}/build/libs/
